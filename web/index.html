@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#4F46E5">
+<meta name="description" content="寸图 · 压缩、拼接、社保照片处理，等比不失真，纯本地运行不上传。网页版，Windows 与麒麟系统浏览器打开即用。">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>寸图 · 网页版</title>
+<style>
+:root{
+  --primary:#4F46E5; --primary-ink:#4338CA; --primary-soft:#EEF2FF;
+  --accent:#F06A5B; --ink:#1B2233; --muted:#6B7690;
+  --bg:#F5F6FA; --surface:#FFFFFF; --line:#E7EAF2;
+  --ok:#12805C; --ok-soft:#E7F6F0; --err:#C0392B; --err-soft:#FBEAE7;
+  --r-lg:18px; --r-md:12px; --r-sm:9px;
+  --shadow:0 1px 2px rgba(27,34,51,.04),0 10px 30px rgba(27,34,51,.06);
+  --ease:cubic-bezier(.2,0,0,1);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased}
+.shell{max-width:960px;margin:0 auto;padding:0 22px 80px}
+
+header{padding:34px 0 22px;display:flex;align-items:center;gap:14px}
+.logo{width:52px;height:52px;border-radius:15px;flex:none;box-shadow:0 8px 22px rgba(79,70,229,.28);overflow:hidden}
+.logo img{width:100%;height:100%;display:block}
+header h1{font-size:21px;font-weight:650;letter-spacing:-.02em;margin:0;display:flex;align-items:center;gap:10px}
+.pill{font-size:11px;font-weight:600;color:var(--primary);background:var(--primary-soft);
+  padding:3px 10px;border-radius:99px;letter-spacing:.02em}
+header p{margin:3px 0 0;color:var(--muted);font-size:12.5px}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);
+  box-shadow:var(--shadow);padding:22px 24px;margin-bottom:16px}
+.card h2{margin:0 0 4px;font-size:15px;font-weight:650;display:flex;align-items:center;gap:9px}
+.step{width:23px;height:23px;border-radius:7px;background:var(--primary-soft);color:var(--primary);
+  font-size:12px;font-weight:700;display:grid;place-items:center;flex:none}
+.hint{color:var(--muted);font-size:12px;margin:0 0 16px}
+
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.mode{border:1.5px solid var(--line);background:#fff;border-radius:var(--r-md);
+  padding:15px 14px;text-align:left;cursor:pointer;transition:.2s var(--ease);color:var(--ink)}
+.mode:hover{border-color:var(--primary);transform:translateY(-2px);box-shadow:0 8px 18px rgba(79,70,229,.1)}
+.mode.active{border-color:var(--primary);background:var(--primary-soft)}
+.mode .ic{width:30px;height:30px;border-radius:9px;background:var(--primary-soft);
+  display:grid;place-items:center;margin-bottom:9px;color:var(--primary)}
+.mode.active .ic{background:var(--primary);color:#fff}
+.mode .ic svg{width:17px;height:17px}
+.mode b{display:block;font-size:14px;font-weight:650}
+.mode span{font-size:11.5px;color:var(--muted)}
+
+.opts{margin-top:18px;padding-top:18px;border-top:1px dashed var(--line)}
+.opts.hidden{display:none}
+.field{display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}
+.field label{min-width:132px;color:var(--muted);font-size:13px}
+.field input[type=number]{width:96px;height:40px;border:1.5px solid var(--line);border-radius:var(--r-sm);
+  padding:0 12px;font:inherit;color:var(--ink);background:#fff;transition:border-color .2s}
+.field input[type=number]:focus{outline:none;border-color:var(--primary)}
+.field .unit{color:var(--muted);font-size:12px}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:var(--r-sm);overflow:hidden}
+.seg button{border:0;background:#fff;color:var(--muted);padding:9px 20px;cursor:pointer;font:inherit;transition:.2s}
+.seg button.active{background:var(--primary);color:#fff}
+
+.drop{margin-top:4px;border:1.5px dashed #C9CFE0;border-radius:var(--r-md);padding:30px 20px;
+  text-align:center;color:var(--muted);cursor:pointer;background:#FBFCFE;transition:.2s var(--ease)}
+.drop:hover,.drop.over{border-color:var(--primary);background:var(--primary-soft);color:var(--primary)}
+.drop b{display:block;color:var(--ink);font-size:14px;font-weight:600;margin-bottom:3px}
+.drop:hover b,.drop.over b{color:var(--primary)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin-top:14px}
+.thumb{position:relative;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#fff}
+.thumb img{width:100%;height:92px;object-fit:cover;display:block}
+.thumb .del{position:absolute;top:5px;right:5px;width:22px;height:22px;border:0;border-radius:50%;
+  background:rgba(27,34,51,.7);color:#fff;cursor:pointer;line-height:22px;padding:0;font-size:14px}
+
+.saveways{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.way{border:1.5px solid var(--line);border-radius:var(--r-md);padding:14px 15px;cursor:pointer;transition:.2s var(--ease)}
+.way:hover{border-color:var(--primary)}
+.way.active{border-color:var(--primary);background:var(--primary-soft)}
+.way b{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:650;margin-bottom:4px}
+.way b svg{width:16px;height:16px;color:var(--primary)}
+.way span{font-size:11.5px;color:var(--muted)}
+.dirbar{display:flex;align-items:center;gap:10px;margin-top:12px}
+.dirbar.hidden{display:none}
+.dirbar code{flex:1;min-width:0;background:#F3F5FA;border:1px solid var(--line);border-radius:var(--r-sm);
+  padding:10px 12px;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;color:var(--primary-ink);
+  word-break:break-all;max-height:52px;overflow:auto}
+.change{height:38px;border:1.5px solid var(--line);background:#fff;border-radius:var(--r-sm);
+  padding:0 14px;cursor:pointer;font:inherit;font-size:12px;color:var(--muted);white-space:nowrap}
+.change:hover{border-color:var(--primary);color:var(--primary)}
+.tip{margin-top:10px;font-size:11.5px;color:var(--muted);line-height:1.6}
+.support{margin-top:12px;padding:10px 13px;border-radius:var(--r-sm);background:var(--err-soft);
+  color:var(--err);font-size:12px;display:none}
+.support.show{display:block}
+
+.actions{display:flex;align-items:center;gap:14px}
+.btn{height:44px;border-radius:var(--r-sm);border:1.5px solid var(--line);background:#fff;
+  color:var(--ink);padding:0 20px;cursor:pointer;font:inherit;font-weight:600;transition:.18s var(--ease)}
+.btn:hover{border-color:var(--primary);color:var(--primary)}
+.btn:active{transform:scale(.98)}
+.btn.primary{flex:1;background:var(--primary);border-color:var(--primary);color:#fff;
+  box-shadow:0 8px 20px rgba(79,70,229,.24);font-size:15px}
+.btn.primary:hover{background:var(--primary-ink);color:#fff;filter:none;transform:translateY(-1px)}
+.btn.primary:disabled{background:#C3C6D8;border-color:#C3C6D8;box-shadow:none;cursor:not-allowed;transform:none}
+
+.progress{margin-top:16px;display:none}
+.progress.show{display:block}
+.bar{height:7px;background:var(--primary-soft);border-radius:99px;overflow:hidden}
+.bar>div{height:100%;width:0;background:linear-gradient(90deg,var(--primary),#7C74F0);
+  border-radius:99px;transition:width .3s var(--ease)}
+.ptxt{margin-top:8px;font-size:12px;color:var(--muted);display:flex;justify-content:space-between}
+
+.results{display:none}
+.results.show{display:block}
+.done{display:flex;align-items:center;gap:10px;background:var(--ok-soft);color:var(--ok);
+  padding:12px 14px;border-radius:var(--r-sm);font-size:13px;font-weight:600;margin-bottom:14px}
+.done svg{width:18px;height:18px;flex:none}
+.rlist{display:grid;gap:8px}
+.row{display:flex;align-items:center;gap:12px;padding:8px;border:1px solid var(--line);border-radius:var(--r-sm)}
+.row img{width:46px;height:46px;object-fit:cover;border-radius:7px;border:1px solid var(--line)}
+.row .info{flex:1;min-width:0}
+.row .info b{display:block;font-size:12.5px;font-weight:600;word-break:break-all}
+.row .info span{font-size:11px;color:var(--muted)}
+.badge{font-size:11px;color:var(--ok);background:var(--ok-soft);padding:3px 9px;border-radius:99px;white-space:nowrap}
+.dl{font-size:11px;color:var(--primary);border:1px solid var(--line);border-radius:99px;
+  padding:4px 10px;text-decoration:none;white-space:nowrap}
+.dl:hover{border-color:var(--primary);background:var(--primary-soft)}
+
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:var(--ink);color:#fff;
+  padding:11px 18px;border-radius:99px;font-size:13px;opacity:0;pointer-events:none;transition:.3s var(--ease);z-index:9}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:8px 0 24px;line-height:1.8}
+@media(max-width:640px){.modes,.saveways{grid-template-columns:1fr}.field label{min-width:100px}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="logo"><img src="icon-192.png" alt="寸图"></div>
+    <div>
+      <h1>寸图 <span class="pill">网页版</span></h1>
+      <p>压缩 · 拼接 · 社保照，等比处理不失真，纯本地运行不上传任何图片</p>
+    </div>
+  </header>
+
+  <section class="card">
+    <h2><span class="step">1</span>选择处理模式</h2>
+    <p class="hint">与手机版逻辑一致，所有计算都在你的浏览器里完成，图片绝不上传。</p>
+    <div class="modes">
+      <button class="mode active" data-mode="compress">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 14h4v6H4zM10 10h4v10h-4zM16 4h4v16h-4z"/></svg></span>
+        <b>批量压缩</b><span>按目标大小压缩</span></button>
+      <button class="mode" data-mode="stitch">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="3" width="12" height="8" rx="2"/><rect x="6" y="13" width="12" height="8" rx="2"/></svg></span>
+        <b>图片拼接</b><span>竖屏 / 横屏拼接</span></button>
+      <button class="mode" data-mode="avatar">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg></span>
+        <b>社保照片</b><span>等比裁剪到指定像素</span></button>
+    </div>
+
+    <div class="opts" id="compressOpts">
+      <div class="field"><label>目标大小</label><input type="number" id="targetKb" value="500" min="1"><span class="unit">KB</span></div>
+      <div class="field"><label>压缩质量</label><input type="number" id="quality" value="80" min="1" max="100"><span class="unit">1 – 100，越大越清晰</span></div>
+    </div>
+    <div class="opts hidden" id="stitchOpts">
+      <div class="field"><label>拼接方向</label>
+        <div class="seg"><button id="dirV" class="active">竖屏拼接</button><button id="dirH">横屏拼接</button></div>
+      </div>
+      <div class="field"><label>拼接后压缩到</label><input type="number" id="stitchKb" value="500" min="1"><span class="unit">KB</span></div>
+    </div>
+    <div class="opts hidden" id="avatarOpts">
+      <div class="field"><label>照片尺寸</label><input type="number" id="avatarW" value="358" min="1"><span class="unit">×</span><input type="number" id="avatarH" value="441" min="1"><span class="unit">px，输出 JPG ≤ 100KB</span></div>
+      <p class="tip">中心裁剪后缩放，保持人物比例，绝不拉伸变形。</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="step">2</span>选择图片</h2>
+    <p class="hint">点击选择，或把图片拖进来，支持一次选多张。</p>
+    <div class="drop" id="drop"><b>点击选择图片 / 拖到这里</b>支持 JPG、PNG 等常见格式，可多选</div>
+    <input type="file" id="file" accept="image/*" multiple hidden>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="step">3</span>保存到哪里</h2>
+    <p class="hint">直接写进文件夹（含 U 盘），或逐张下载。二选一。</p>
+    <div class="saveways">
+      <div class="way active" id="wayDir">
+        <b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h6l2 2h10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>写入文件夹 / U 盘</b>
+        <span>选一次目录，结果自动写入并校验，文件可直接打开</span>
+      </div>
+      <div class="way" id="wayDl">
+        <b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>下载到本地</b>
+        <span>逐个下载到浏览器默认下载目录，兼容性最好</span>
+      </div>
+    </div>
+    <div class="dirbar" id="dirbar">
+      <code id="dirName">尚未选择文件夹</code>
+      <button class="change" id="pickDir">选择文件夹</button>
+    </div>
+    <p class="support" id="supportTip">当前浏览器不支持「写入文件夹」，已自动切换到下载方式。建议使用 Edge 或 Chrome 以获得直接写入能力。</p>
+    <p class="tip" id="dirTip">U 盘：点「选择文件夹」后，在弹窗里定位到 U 盘根目录即可。只写一个文件夹，不会散落。</p>
+  </section>
+
+  <section class="card">
+    <div class="actions">
+      <button class="btn primary" id="run" disabled>开始处理</button>
+      <button class="btn" id="clear">清空</button>
+    </div>
+    <div class="progress" id="progress">
+      <div class="bar"><div id="fill"></div></div>
+      <div class="ptxt"><span id="ptxt">准备中…</span><span id="ppct">0%</span></div>
+    </div>
+  </section>
+
+  <section class="card results" id="resultsCard">
+    <h2>处理结果</h2>
+    <div id="doneBox"></div>
+    <div class="rlist" id="rlist"></div>
+  </section>
+
+  <footer>寸图 · 所有处理均在本机浏览器完成，不联网、不上传 · Windows / 麒麟系统浏览器打开即用</footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id);};
+var files=[],mode="compress",direction="vertical",saveWay="dir",dirHandle=null,lastResults=[];
+
+function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(function(){t.classList.remove("show");},2800);}
+function fmt(n){return (n/1024).toFixed(1)+" KB";}
+function prog(t,p){$("ptxt").textContent=t;$("fill").style.width=p+"%";$("ppct").textContent=p+"%";}
+
+/* ---------- 模式切换 ---------- */
+document.querySelectorAll(".mode").forEach(function(b){
+  b.onclick=function(){
+    document.querySelectorAll(".mode").forEach(function(x){x.classList.remove("active");});
+    b.classList.add("active");mode=b.dataset.mode;
+    $("compressOpts").classList.toggle("hidden",mode!=="compress");
+    $("stitchOpts").classList.toggle("hidden",mode!=="stitch");
+    $("avatarOpts").classList.toggle("hidden",mode!=="avatar");
+    $("run").textContent=(mode==="compress"?"开始压缩":mode==="stitch"?"开始拼接":"开始处理社保照");
+  };
+});
+function setDir(d){direction=d;$("dirV").classList.toggle("active",d==="vertical");$("dirH").classList.toggle("active",d==="horizontal");}
+$("dirV").onclick=function(){setDir("vertical");};
+$("dirH").onclick=function(){setDir("horizontal");};
+
+/* ---------- 保存方式 ---------- */
+function setWay(w){
+  saveWay=w;
+  $("wayDir").classList.toggle("active",w==="dir");
+  $("wayDl").classList.toggle("active",w==="dl");
+  $("dirbar").classList.toggle("hidden",w!=="dir");
+  $("dirTip").classList.toggle("hidden",w!=="dir");
+}
+$("wayDir").onclick=function(){setWay("dir");};
+$("wayDl").onclick=function(){setWay("dl");};
+var canFS="showDirectoryPicker" in window;
+if(!canFS){setWay("dl");$("supportTip").classList.add("show");}
+
+$("pickDir").onclick=async function(){
+  if(!canFS){toast("当前浏览器不支持，请用下载方式");return;}
+  try{
+    dirHandle=await window.showDirectoryPicker({mode:"readwrite"});
+    $("dirName").textContent="已选择："+dirHandle.name;
+    toast("已选择文件夹："+dirHandle.name);
+  }catch(e){ if(e.name!=="AbortError") toast("选择文件夹失败："+e.message); }
+};
+
+/* ---------- 选图 ---------- */
+$("drop").onclick=function(){$("file").click();};
+$("file").onchange=function(e){add(e.target.files);e.target.value="";};
+["dragenter","dragover"].forEach(function(ev){$("drop").addEventListener(ev,function(e){e.preventDefault();$("drop").classList.add("over");});});
+["dragleave","drop"].forEach(function(ev){$("drop").addEventListener(ev,function(e){e.preventDefault();$("drop").classList.remove("over");});});
+$("drop").addEventListener("drop",function(e){add(e.dataTransfer.files);});
+function add(list){
+  for(var i=0;i<list.length;i++){if(list[i].type.indexOf("image/")===0)files.push(list[i]);}
+  render();
+}
+function render(){
+  $("grid").innerHTML="";
+  files.forEach(function(f,i){
+    var box=document.createElement("div");box.className="thumb";
+    var img=document.createElement("img");img.src=URL.createObjectURL(f);
+    var del=document.createElement("button");del.className="del";del.textContent="×";del.title="移除";
+    del.onclick=function(){URL.revokeObjectURL(img.src);files.splice(i,1);render();};
+    box.appendChild(img);box.appendChild(del);$("grid").appendChild(box);
+  });
+  $("run").disabled=files.length===0;
+}
+$("clear").onclick=function(){files=[];render();$("resultsCard").classList.remove("show");};
+
+/* ---------- 图像处理核心（与手机版一致） ---------- */
+function loadBitmap(file){return createImageBitmap(file,{imageOrientation:"from-image"});}
+function canvasOf(bmp){var c=document.createElement("canvas");c.width=bmp.width;c.height=bmp.height;c.getContext("2d").drawImage(bmp,0,0);return c;}
+function toBlob(canvas,quality){return new Promise(function(res,rej){canvas.toBlob(function(b){b?res(b):rej(Error("编码失败"));},"image/jpeg",quality);});}
+
+function calcMaxDim(w,h,targetBytes){
+  var pixels=w*h, targetPixels=targetBytes*15;
+  if(pixels<=targetPixels)return Math.max(w,h);
+  var scale=Math.sqrt(targetPixels/pixels);
+  return Math.max(400,Math.round(Math.max(w,h)*scale));
+}
+function resizeCanvas(src,maxDim){
+  var w=src.width,h=src.height,ratio=w/h,nw,nh;
+  if(w<=maxDim&&h<=maxDim)return src;
+  if(ratio>1){nw=maxDim;nh=Math.round(maxDim/ratio);}else{nh=maxDim;nw=Math.round(maxDim*ratio);}
+  var c=document.createElement("canvas");c.width=nw;c.height=nh;
+  c.getContext("2d").drawImage(src,0,0,nw,nh);return c;
+}
+async function compressBmp(bmp,targetKb,initialQuality){
+  var canvas=canvasOf(bmp),target=targetKb*1024,q=initialQuality;
+  while(q>=10){var b=await toBlob(canvas,q/100);if(b.size<=target)return b;q-=5;}
+  var small=resizeCanvas(canvas,calcMaxDim(bmp.width,bmp.height,target));
+  return await toBlob(small,0.1);
+}
+async function avatarBmp(bmp,tw,th){
+  var w=bmp.width,h=bmp.height,tr=tw/th,sr=w/h,cw,ch,cx,cy;
+  if(sr>tr){ch=h;cw=Math.round(h*tr);cx=Math.floor((w-cw)/2);cy=0;}
+  else{cw=w;ch=Math.round(w/tr);cx=0;cy=Math.floor((h-ch)/2);}
+  var c=document.createElement("canvas");c.width=tw;c.height=th;
+  c.getContext("2d").drawImage(bmp,cx,cy,cw,ch,0,0,tw,th);
+  var q=90;
+  while(q>=20){var b=await toBlob(c,q/100);if(b.size<=100*1024)return b;q-=5;}
+  return await toBlob(c,0.2);
+}
+async function stitchBmp(bmps,dir,targetKb){
+  var MAX=2048,prep=[];
+  for(var i=0;i<bmps.length;i++){
+    var src=canvasOf(bmps[i]);
+    if(dir==="vertical"&&src.width>MAX){src=resizeCanvas(src,MAX);}
+    else if(dir==="horizontal"&&src.height>MAX){src=resizeByHeight(src,MAX);}
+    prep.push(src);
+  }
+  var tw=dir==="horizontal"?prep.reduce(function(a,b){return a+b.width;},0):Math.max.apply(null,prep.map(function(b){return b.width;}));
+  var th=dir==="vertical"?prep.reduce(function(a,b){return a+b.height;},0):Math.max.apply(null,prep.map(function(b){return b.height;}));
+  var c=document.createElement("canvas");c.width=tw;c.height=th;
+  var ctx=c.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,tw,th);
+  var pos=0;
+  prep.forEach(function(s){
+    if(dir==="horizontal"){ctx.drawImage(s,pos,Math.floor((th-s.height)/2));pos+=s.width;}
+    else{ctx.drawImage(s,Math.floor((tw-s.width)/2),pos);pos+=s.height;}
+  });
+  var b=await toBlob(c,0.9);
+  if(b.size<=targetKb*1024)return b;
+  var small=resizeCanvas(c,calcMaxDim(tw,th,targetKb*1024));
+  return await toBlob(small,0.5);
+}
+function resizeByHeight(src,maxH){
+  if(src.height<=maxH)return src;
+  var s=maxH/src.height,nw=Math.round(src.width*s),c=document.createElement("canvas");
+  c.width=nw;c.height=maxH;c.getContext("2d").drawImage(src,0,0,nw,maxH);return c;
+}
+
+function safeName(i){var d=new Date(),p=function(n){return String(n).padStart(2,"0");};return "寸图_"+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"_"+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+"_"+String(i+1).padStart(2,"0")+".jpg";}
+
+/* ---------- 可靠写盘：写入 → 关闭落盘 → 回读校验字节 + 解码校验 ---------- */
+async function writeOne(handle,name,blob){
+  var fh=await handle.getFileHandle(name,{create:true});
+  var w=await fh.createWritable();
+  try{
+    await w.write(blob);
+    await w.close();
+  }catch(e){try{await w.abort();}catch(_){}throw e;}
+  // 回读校验字节数
+  var stored=await fh.getFile();
+  if(stored.size!==blob.size){try{await handle.removeEntry(name);}catch(_){}throw Error("写入字节不一致，已删除损坏文件");}
+  // 解码校验：确认能被图片解码器打开
+  try{var bmp=await createImageBitmap(stored);bmp.close();}
+  catch(e){try{await handle.removeEntry(name);}catch(_){}throw Error("回读无法打开，已删除损坏文件");}
+  return {name:name,bytes:stored.size};
+}
+
+/* ---------- 主流程 ---------- */
+$("run").onclick=async function(){
+  $("run").disabled=true;$("progress").classList.add("show");$("resultsCard").classList.remove("show");
+  try{
+    if(mode==="stitch"&&files.length<2)throw Error("拼接至少需要 2 张图片");
+    if(saveWay==="dir"&&!canFS)throw Error("当前浏览器不支持写入文件夹，请改用下载方式");
+    if(saveWay==="dir"&&!dirHandle)throw Error("请先选择要写入的文件夹");
+
+    prog("正在读取图片…",5);
+    var bmps=[];
+    for(var i=0;i<files.length;i++){bmps.push(await loadBitmap(files[i]));prog("正在读取 "+(i+1)+"/"+files.length,5+Math.round((i+1)/files.length*15));}
+
+    var blobs=[];
+    if(mode==="compress"){
+      var kb=+$("targetKb").value,q=+$("quality").value;
+      if(!(kb>0)||!(q>=1&&q<=100))throw Error("请填写有效的目标大小和质量");
+      for(var j=0;j<bmps.length;j++){blobs.push(await compressBmp(bmps[j],kb,q));prog("压缩中 "+(j+1)+"/"+bmps.length,20+Math.round((j+1)/bmps.length*40));}
+    }else if(mode==="avatar"){
+      var w=+$("avatarW").value,h=+$("avatarH").value;
+      if(!(w>0&&h>0))throw Error("请填写有效的照片尺寸");
+      for(var k=0;k<bmps.length;k++){blobs.push(await avatarBmp(bmps[k],w,h));prog("生成社保照 "+(k+1)+"/"+bmps.length,20+Math.round((k+1)/bmps.length*40));}
+    }else{
+      var sk=+$("stitchKb").value;
+      if(!(sk>0))throw Error("请填写有效的目标大小");
+      blobs.push(await stitchBmp(bmps,direction,sk));prog("拼接完成",60);
+    }
+
+    bmps.forEach(function(b){try{b.close();}catch(_){}});
+    prog("正在写出文件…",75);
+    var out=[];
+    if(saveWay==="dir"){
+      for(var m=0;m<blobs.length;m++){
+        var name=safeName(m);
+        var r=await writeOne(dirHandle,name,blobs[m]);
+        r.b64=null;out.push(r);
+        prog("写入并校验 "+(m+1)+"/"+blobs.length,75+Math.round((m+1)/blobs.length*20));
+      }
+      renderResults(out,dirHandle.name,blobs);
+    }else{
+      for(var n=0;n<blobs.length;n++){out.push({name:safeName(n),bytes:blobs[n].size,b64:URL.createObjectURL(blobs[n])});}
+      renderResults(out,"",blobs);
+    }
+    prog("处理完成",100);
+    toast(saveWay==="dir"?"已写入并校验 "+out.length+" 个文件":"已生成 "+out.length+" 个文件，点下载保存");
+  }catch(err){toast("处理失败："+err.message);prog("处理失败",0);}
+  finally{$("run").disabled=false;}
+};
+
+function renderResults(out,dirName,blobs){
+  var box=$("doneBox");box.innerHTML="";
+  if(dirName){
+    var d=document.createElement("div");d.className="done";
+    d.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>'+"已写入「"+dirName+"」并逐张校验通过，可直接打开";
+    box.appendChild(d);
+  }
+  var list=$("rlist");list.innerHTML="";
+  out.forEach(function(s,i){
+    var row=document.createElement("div");row.className="row";
+    var img=document.createElement("img");img.src=URL.createObjectURL(blobs[i]);
+    var info=document.createElement("div");info.className="info";
+    info.innerHTML="<b>"+s.name+"</b><span>"+fmt(s.bytes)+(dirName?" · 已写盘校验通过":"")+"</span>";
+    row.appendChild(img);row.appendChild(info);
+    var a=document.createElement("a");a.className="dl";a.textContent="下载";a.href=img.src;a.download=s.name;
+    row.appendChild(a);
+    list.appendChild(row);
+  });
+  $("resultsCard").classList.add("show");
+}
+})();
+</script>
+</body>
+</html>

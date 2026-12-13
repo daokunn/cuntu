@@ -1,0 +1,23 @@
+# Android / Gradle
+*.iml
+.gradle/
+/local.properties
+.idea/
+.DS_Store
+/build
+/app/build
+# 保留 release 产物（APK 供 GitHub Release 下载）
+# /app/release
+/captures
+.externalNativeBuild
+.cxx
+
+# 旧版 Python 桌面方案（已废弃，历史备份保留在本地，不入库）
+/desktop/
+
+# 项目工作区数据（不属于源码）
+.workbuddy/
+
+# Python 缓存
+__pycache__/
+*.pyc
